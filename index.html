@@ -547,7 +547,9 @@ $('addSky').addEventListener('click', () => {
 const sky = $('sky'), sctx = sky.getContext('2d');
 function sizeSky(){ sky.width = W; sky.height = H; }
 function tri(){
-  const top = 120 * DPR, bottom = H - 190 * DPR, side = 64 * DPR;
+  const headEl = document.querySelector('#constView .head');
+  const headH = headEl && !headEl.closest('[hidden]') ? headEl.getBoundingClientRect().height : 160;
+  const top = 120 * DPR, bottom = H - (headH + 78) * DPR, side = 64 * DPR;
   const hgt = Math.min(bottom - top, (W - side * 2) * 0.866);
   const cx = W / 2, by = top + hgt + (bottom - top - hgt) / 2, half = hgt / 0.866 / 2;
   return [[cx - half, by], [cx, by - hgt], [cx + half, by]]; // salida, corazón, fondo

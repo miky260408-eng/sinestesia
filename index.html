@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="SINESTESIA Nº1 · Compón tu aroma: toca las tres notas del perfume, escúchalas y recibe el póster de tu fragancia.">
+<meta property="og:title" content="SINESTESIA Nº1 · Compón tu aroma">
+<style>html,body{margin:0}img{max-width:100%}</style>
+<title>Compón tu aroma</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,700&display=swap">
+<style>
+/* Layout: a full-bleed black "stage" split into three vertical note bands (salida · corazón · fondo);
+   the interface floats above it in thin editorial type, like the campaign ads. Single dark look on purpose. */
+:root{
+  --ink:#0B0B0F; --panel:#15151B; --line:#2A2A33;
+  --ivory:#F3ECE2; --mute:#A69F97; --dim:#6E6862;
+  --mag:#D23C78; --vio:#8B63D1; --amb:#E8A33D;
+  --serif:'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --sans:'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gl:max(16px, env(safe-area-inset-left, 0px)); --gr:max(16px, env(safe-area-inset-right, 0px));
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--ink);color:var(--ivory);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
+
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+/* header */
+.top{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:18px;padding-left:calc(var(--gl) + 12px);padding-right:calc(var(--gr) + 12px);pointer-events:none;
+  background:linear-gradient(180deg, rgba(11,11,15,.92), rgba(11,11,15,0))}
+.logo{display:flex;flex-direction:column;gap:10px;font-weight:300;letter-spacing:.42em;font-size:15px}
+.logo::after{content:"";height:1px;width:100%;background:var(--ivory);opacity:.7}
+.nav{display:flex;gap:6px;pointer-events:auto}
+.nav button{background:none;border:1px solid transparent;border-radius:999px;padding:8px 14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.nav button[aria-current="true"]{color:var(--ivory);border-color:var(--line)}
+
+/* bands */
+.bands{position:fixed;inset:0;display:grid;grid-template-columns:repeat(3,1fr);pointer-events:none;z-index:5}
+.band{border-left:1px solid rgba(243,236,226,.06);display:flex;flex-direction:column;justify-content:flex-start;
+  padding-top:calc(env(safe-area-inset-top,0px) + 96px);padding-left:20px;padding-right:12px;transition:background .4s}
+.band:first-child{border-left:0;padding-left:calc(var(--gl) + 12px)}
+.band .ph{font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:var(--c)}
+.band .nm{font-family:var(--serif);font-size:clamp(18px,2.2vw,28px);margin-top:8px}
+.band .nt{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.4}
+.band .snd{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-top:10px}
+.band.on{background:linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%)}
+
+.hint{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;
+  font-family:var(--serif);font-style:italic;font-size:clamp(20px,3vw,32px);color:var(--ivory);opacity:.85;transition:opacity .8s;width:min(90vw,560px)}
+.hint small{display:block;font-family:var(--sans);font-style:normal;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:12px}
+
+/* compose bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px);padding-left:calc(var(--gl) + 12px);padding-right:calc(var(--gr) + 12px);
+  background:linear-gradient(0deg, rgba(11,11,15,.9), rgba(11,11,15,0));padding-top:40px;pointer-events:none}
+.meters{display:flex;gap:22px;flex-wrap:wrap}
+.meter{min-width:96px}
+.meter .l{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--c);font-weight:700}
+.meter .v{font-family:var(--serif);font-size:30px;font-variant-numeric:tabular-nums;margin-top:2px}
+.meter .track{height:2px;background:var(--line);margin-top:6px;border-radius:2px;overflow:hidden}
+.meter .fill{height:100%;width:0;background:var(--c);transition:width .3s}
+.cta{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.btn{background:var(--ivory);color:var(--ink);border:0;border-radius:999px;padding:15px 26px;font-weight:700;font-size:13px;letter-spacing:.2em;text-transform:uppercase;transition:transform .2s, opacity .3s}
+.btn:hover{transform:translateY(-1px)}
+.btn[disabled]{opacity:.35;cursor:default;transform:none}
+.btn.ghost{background:transparent;color:var(--ivory);border:1px solid var(--line)}
+.prog{width:220px;max-width:60vw;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mag),var(--vio),var(--amb))}
+
+/* overlays */
+.view{position:fixed;inset:0;z-index:15;overflow:auto;-webkit-overflow-scrolling:touch}
+.intro{display:flex;align-items:center;background:radial-gradient(ellipse at 70% 60%, rgba(11,11,15,0) 0%, rgba(11,11,15,.55) 70%)}
+.intro .in{padding-left:calc(var(--gl) + 12px);padding-right:var(--gr);padding-block:120px 60px;max-width:760px}
+.kicker{font-size:13px;letter-spacing:.32em;font-weight:700;text-transform:uppercase;color:var(--mag)}
+.spec{height:3px;width:110px;margin:18px 0 34px;background:linear-gradient(90deg,var(--mag),var(--vio),var(--amb))}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(46px,8vw,104px);line-height:1;letter-spacing:-.01em;text-wrap:balance}
+h1 em{font-style:italic;color:var(--amb)}
+.lead{font-size:clamp(17px,1.7vw,20px);line-height:1.55;color:#DDD6CC;margin-top:28px;max-width:34em}
+.steps{display:flex;gap:26px;flex-wrap:wrap;margin-top:28px}
+.steps div{font-size:13px;color:var(--mute);max-width:15em;line-height:1.45}
+.steps b{display:block;font-family:var(--serif);font-style:italic;font-weight:700;font-size:20px;color:var(--ivory);margin-bottom:4px}
+.start{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:38px}
+.field{background:rgba(21,21,27,.8);border:1px solid var(--line);border-radius:999px;padding:14px 22px;color:var(--ivory);font:inherit;font-size:16px;width:min(100%,280px)}
+.field::placeholder{color:var(--dim)}
+.note{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:18px}
+
+.result{background:rgba(11,11,15,.94);display:flex;align-items:center;justify-content:center}
+.res{display:grid;grid-template-columns:minmax(0,420px) minmax(0,460px);gap:56px;align-items:center;padding-left:var(--gl);padding-right:var(--gr);padding-block:100px 60px}
+.poster{width:100%;aspect-ratio:4/5;max-width:100%;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.7);outline:1px solid var(--line);display:block;background:var(--panel)}
+.res .k{font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:var(--dom)}
+.res h2{font-family:var(--serif);font-weight:700;font-size:clamp(40px,5vw,64px);line-height:1.02;margin-top:14px;text-wrap:balance}
+.res h2 em{font-style:italic;color:var(--dom)}
+.res p{font-size:18px;line-height:1.55;color:#DDD6CC;margin-top:18px}
+.formula{margin-top:26px;display:grid;gap:14px}
+.fr{display:grid;grid-template-columns:96px 1fr 52px;gap:14px;align-items:center}
+.fr .a{font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;color:var(--c)}
+.fr .b{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.fr .b i{display:block;height:100%;background:var(--c)}
+.fr .p{font-family:var(--serif);font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+.fr .n{grid-column:2/4;font-size:13px;color:var(--mute);margin-top:-8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:32px}
+.msg{font-size:13px;color:var(--mute);margin-top:12px;min-height:1.2em}
+
+.const .head{position:fixed;left:0;right:0;bottom:0;z-index:16;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;
+  padding-left:calc(var(--gl) + 12px);padding-right:calc(var(--gr) + 12px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px);pointer-events:none}
+.const .head > *{pointer-events:auto}
+.const h3{font-family:var(--serif);font-weight:700;font-size:clamp(28px,3.4vw,44px);line-height:1.05}
+.const h3 em{font-style:italic;color:var(--vio)}
+.const .cnt{font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.empty{position:fixed;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;color:var(--mute);font-family:var(--serif);font-style:italic;font-size:20px;z-index:16;width:min(86vw,420px);pointer-events:none}
+.confirm{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+
+@media (max-width:760px){
+  .res{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:90px 40px}
+  .band{padding-left:8px;padding-top:calc(env(safe-area-inset-top,0px) + 84px)}
+  .band:first-child{padding-left:calc(var(--gl) + 4px)}
+  .band .nt,.band .snd{display:none}
+  .band .ph{font-size:10px;letter-spacing:.2em}
+  .meters{gap:14px}.meter{min-width:70px}.meter .v{font-size:22px}
+  .cta{align-items:stretch;width:100%}.prog{width:100%;max-width:none}
+  .logo{font-size:12px}
+  .nav button{padding:7px 10px;font-size:11px;letter-spacing:.12em}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+
+
+<canvas id="stage" aria-label="Lienzo para componer tu aroma"></canvas>
+<canvas id="sky" hidden aria-label="Constelación de aromas"></canvas>
+
+<header class="top">
+  <div class="logo">SINESTESIA</div>
+  <nav class="nav" aria-label="Secciones">
+    <button id="navCompose" type="button" aria-current="true">Componer</button>
+    <button id="navSky" type="button">Constelación</button>
+  </nav>
+</header>
+
+<div class="bands" id="bands" hidden>
+  <div class="band" style="--c:var(--mag)"><div class="ph">Salida · Intro</div><div class="nm">Bergamota</div><div class="nt">y pimienta rosa</div><div class="snd">Agudo · brillante</div></div>
+  <div class="band" style="--c:var(--vio)"><div class="ph">Corazón · Coro</div><div class="nm">Jazmín</div><div class="nt">e iris</div><div class="snd">Cuerdas · suave</div></div>
+  <div class="band" style="--c:var(--amb)"><div class="ph">Fondo · Final</div><div class="nm">Ámbar</div><div class="nt">vainilla y sándalo</div><div class="snd">Grave · cálido</div></div>
+</div>
+<div class="hint" id="hint" hidden>Mantén presionado y mueve<small>Arriba agudo · abajo grave</small></div>
+
+<div class="bar" id="bar" hidden>
+  <div class="meters">
+    <div class="meter" style="--c:var(--mag)"><div class="l">Salida</div><div class="v" id="m0">0%</div><div class="track"><div class="fill" id="f0"></div></div></div>
+    <div class="meter" style="--c:var(--vio)"><div class="l">Corazón</div><div class="v" id="m1">0%</div><div class="track"><div class="fill" id="f1"></div></div></div>
+    <div class="meter" style="--c:var(--amb)"><div class="l">Fondo</div><div class="v" id="m2">0%</div><div class="track"><div class="fill" id="f2"></div></div></div>
+  </div>
+  <div class="cta">
+    <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    <button class="btn" id="reveal" type="button" disabled>Sigue componiendo</button>
+  </div>
+</div>
+
+<section class="view intro" id="intro">
+  <div class="in">
+    <div class="kicker">SINESTESIA Nº1 · Experiencia interactiva</div>
+    <div class="spec"></div>
+    <h1>¿Cómo suena <em>tu aroma?</em></h1>
+    <p class="lead">Un perfume no se puede oler en una pantalla. Aquí lo vas a escuchar y a ver. Toca las tres notas de la fragancia, mezcla su sonido y su color, y descubre la versión que es solo tuya.</p>
+    <div class="steps">
+      <div><b>1. Toca</b>Cada franja es una nota del perfume con su propio sonido.</div>
+      <div><b>2. Mezcla</b>El tiempo que pasas en cada una define tu fórmula.</div>
+      <div><b>3. Descubre</b>Recibe el nombre y el póster de tu fragancia.</div>
+    </div>
+    <form class="start" id="startForm">
+      <label for="who" style="position:absolute;left:-9999px">Tu nombre</label>
+      <input class="field" id="who" name="who" maxlength="24" placeholder="Tu nombre (opcional)" autocomplete="given-name">
+      <button class="btn" type="submit">Empezar a componer</button>
+    </form>
+    <div class="note">Sube el volumen · funciona en celular y computadora</div>
+  </div>
+</section>
+
+<section class="view result" id="result" hidden>
+  <div class="res" id="resBox">
+    <img class="poster" id="poster" alt="Póster de tu fragancia personal">
+    <div>
+      <div class="k" id="rKick">Tu fragancia</div>
+      <h2 id="rName"></h2>
+      <p id="rDesc"></p>
+      <div class="formula" id="rFormula"></div>
+      <div class="acts">
+        <button class="btn" id="play" type="button">Escuchar mi aroma</button>
+        <button class="btn ghost" id="save" type="button" hidden>Guardar póster</button>
+        <button class="btn ghost" id="addSky" type="button">Agregar a la constelación</button>
+        <button class="btn ghost" id="again" type="button">Componer otro</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="const" id="constView" hidden>
+  <div class="empty" id="empty">Todavía no hay aromas aquí.<br>El primero que compongas aparece en este mapa.</div>
+  <div class="head">
+    <div>
+      <h3>Constelación <em>del grupo</em></h3>
+      <div class="cnt" id="cnt">0 aromas</div>
+    </div>
+    <div class="acts" style="margin-top:0">
+      <button class="btn" id="skyCompose" type="button">Componer un aroma</button>
+      <span id="clearWrap"><button class="btn ghost" id="clear" type="button">Borrar todo</button></span>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+'use strict';
+const PH = [
+  { key:'Salida',  notes:'Bergamota · pimienta rosa',  css:'var(--mag)', hex:'#D23C78', rgb:[210,60,120],  genre:'un pop luminoso' },
+  { key:'Corazón', notes:'Jazmín · iris',              css:'var(--vio)', hex:'#8B63D1', rgb:[139,99,209], genre:'cuerdas suaves' },
+  { key:'Fondo',   notes:'Ámbar · vainilla · sándalo', css:'var(--amb)', hex:'#E8A33D', rgb:[232,163,61], genre:'un jazz lento y grave' },
+];
+const NAMES = {
+  '0-1':['Destello','Magenta'], '0-2':['Fuego','Rosa'],
+  '1-0':['Jazmín','Eléctrico'], '1-2':['Iris','Nocturno'],
+  '2-0':['Ámbar','Vivo'],       '2-1':['Terciopelo','Ámbar'],
+};
+const SCALES = [
+  [523.25,587.33,659.25,783.99,880.00,1046.50,1174.66,1318.51],
+  [261.63,293.66,329.63,392.00,440.00,523.25],
+  [65.41,73.42,82.41,98.00,110.00,130.81],
+];
+const GAP = [110, 280, 620];
+const NEED = 6000;          // ms of composing before reveal
+const KEY = 'sinestesia-constelacion';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+/* ---------- canvas & particles ---------- */
+const stage = $('stage'), ctx = stage.getContext('2d');
+const mem = document.createElement('canvas'), mctx = mem.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const nw = Math.round(innerWidth * DPR), nh = Math.round(innerHeight * DPR);
+  if (nw === W && nh === H) return;
+  const old = W ? (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(mem,0,0); return c; })() : null;
+  W = stage.width = mem.width = nw; H = stage.height = mem.height = nh;
+  ctx.fillStyle = '#0B0B0F'; ctx.fillRect(0,0,W,H);
+  mctx.fillStyle = '#0B0B0F'; mctx.fillRect(0,0,W,H);
+  if (old) mctx.drawImage(old,0,0,W,H);
+  sizeSky();
+}
+const sprites = PH.map(p => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,0,64,64,64);
+  const [r,gg,b] = p.rgb;
+  gr.addColorStop(0, `rgba(${r},${gg},${b},1)`); gr.addColorStop(.35, `rgba(${r},${gg},${b},.55)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+  g.fillStyle = gr; g.fillRect(0,0,128,128); return c;
+});
+const parts = [];
+const MAXP = reduce ? 350 : 1100;
+function emit(x, y, z, n, rec){
+  for (let i = 0; i < n; i++){
+    if (parts.length >= MAXP) parts.shift();
+    const a = Math.random() * Math.PI * 2, s = (0.4 + Math.random() * 1.6) * DPR;
+    parts.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 0.3*DPR, r: (6 + Math.random()*10) * DPR, life: 0,
+                 max: 90 + Math.random()*90, z, rec });
+  }
+}
+function flow(x, y, t){
+  return Math.sin(x * 0.0021 / DPR + t * 0.00031) * Math.cos(y * 0.0027 / DPR - t * 0.00023) * Math.PI * 2;
+}
+let mode = 'intro', last = performance.now(), down = false, curZone = -1;
+const weights = [0,0,0];
+let events = [], tStart = 0;
+function tick(t){
+  const dt = Math.min(64, t - last); last = t;
+  if (mode !== 'sky'){
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0B0B0F'; ctx.fillRect(0,0,W,H);
+    if (mode === 'intro' && !reduce){
+      for (let z = 0; z < 3; z++){
+        const k = t * 0.00018 + z * 2.1;
+        const x = W * (0.55 + 0.32 * Math.sin(k * 1.3 + z)), y = H * (0.5 + 0.3 * Math.sin(k * 0.9 + z * 1.7));
+        emit(x, y, z, 1, false);
+      }
+    }
+    if (mode === 'compose' && down && curZone >= 0){ weights[curZone] += dt; updateMeters(); }
+    ctx.globalCompositeOperation = 'lighter';
+    mctx.globalCompositeOperation = 'screen';
+    for (let i = parts.length - 1; i >= 0; i--){
+      const p = parts[i];
+      const a = flow(p.x, p.y, t);
+      p.vx = (p.vx + Math.cos(a) * 0.06 * DPR) * 0.975;
+      p.vy = (p.vy + Math.sin(a) * 0.06 * DPR - 0.004 * DPR) * 0.975;
+      p.x += p.vx; p.y += p.vy; p.r += 0.32 * DPR; p.life++;
+      const k = p.life / p.max;
+      if (k >= 1){ parts.splice(i,1); continue; }
+      const al = Math.sin(k * Math.PI) * (p.rec ? 0.05 : 0.13);
+      const s = p.r * 2;
+      ctx.globalAlpha = al; ctx.drawImage(sprites[p.z], p.x - p.r, p.y - p.r, s, s);
+      if (p.rec){ mctx.globalAlpha = al * 0.22; mctx.drawImage(sprites[p.z], p.x - p.r, p.y - p.r, s, s); }
+    }
+    ctx.globalAlpha = 1; mctx.globalAlpha = 1;
+  } else drawSky(t);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- audio ---------- */
+let AC = null, master = null, wet = null;
+function audio(){
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = 0.7;
+    const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+    const conv = AC.createConvolver(); const len = AC.sampleRate * 2.8;
+    const buf = AC.createBuffer(2, len, AC.sampleRate);
+    for (let c = 0; c < 2; c++){ const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2.6); }
+    conv.buffer = buf; wet = AC.createGain(); wet.gain.value = 0.45; wet.connect(conv); conv.connect(master);
+  } catch (e) { AC = null; }
+}
+function voice(z, f, when){
+  if (!AC) return;
+  const t = when || AC.currentTime, out = AC.createGain();
+  out.connect(master); out.connect(wet);
+  const g = out.gain;
+  if (z === 0){
+    const o = AC.createOscillator(), o2 = AC.createOscillator(); o.type = 'triangle'; o2.type = 'sine';
+    o.frequency.value = f; o2.frequency.value = f * 2;
+    const g2 = AC.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(out); o.connect(out);
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(0.16, t + 0.006); g.exponentialRampToValueAtTime(0.0008, t + 0.9);
+    o.start(t); o2.start(t); o.stop(t + 1); o2.stop(t + 1);
+  } else if (z === 1){
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(out);
+    [-5, 5].forEach(d => { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + 2.4); });
+    const o3 = AC.createOscillator(); o3.type = 'sawtooth'; o3.frequency.value = f; const g3 = AC.createGain(); g3.gain.value = 0.05; o3.connect(g3); g3.connect(lp); o3.start(t); o3.stop(t + 2.4);
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(0.11, t + 0.25); g.exponentialRampToValueAtTime(0.0008, t + 2.3);
+  } else {
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(220, t + 2.5); lp.connect(out);
+    const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp);
+    const s = AC.createOscillator(); s.type = 'sine'; s.frequency.value = f / 2; const gs = AC.createGain(); gs.gain.value = 0.9; s.connect(gs); gs.connect(lp);
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(0.2, t + 0.08); g.exponentialRampToValueAtTime(0.0008, t + 3);
+    o.start(t); s.start(t); o.stop(t + 3.1); s.stop(t + 3.1);
+  }
+}
+
+/* ---------- compose ---------- */
+const lastNote = [0,0,0];
+function zoneAt(x){ return Math.max(0, Math.min(2, Math.floor(x / (innerWidth / 3)))); }
+function hit(cx, cy){
+  const z = zoneAt(cx); curZone = z;
+  emit(cx * DPR, cy * DPR, z, reduce ? 1 : 3, true);
+  const now = performance.now();
+  if (now - lastNote[z] > GAP[z]){
+    lastNote[z] = now;
+    const sc = SCALES[z], i = Math.max(0, Math.min(sc.length - 1, Math.floor((1 - cy / innerHeight) * sc.length)));
+    voice(z, sc[i]);
+    if (events.length < 400) events.push({ z, i, t: now - tStart });
+  }
+  document.querySelectorAll('.band').forEach((b, k) => b.classList.toggle('on', k === z));
+  $('hint').style.opacity = 0;
+}
+stage.addEventListener('pointerdown', e => {
+  if (mode !== 'compose') return;
+  audio(); down = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  hit(e.clientX, e.clientY);
+});
+stage.addEventListener('pointermove', e => { if (mode === 'compose' && down) hit(e.clientX, e.clientY); });
+const up = () => { down = false; curZone = -1; document.querySelectorAll('.band').forEach(b => b.classList.remove('on')); };
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('pointerleave', () => { if (down) up(); });
+
+function pct(){ const s = weights[0] + weights[1] + weights[2]; return s ? weights.map(w => w / s) : [0,0,0]; }
+function round100(p){
+  const r = p.map(v => Math.floor(v * 100)); let rest = 100 - r.reduce((a,b) => a + b, 0);
+  const ord = p.map((v,i) => [v*100 - r[i], i]).sort((a,b) => b[0] - a[0]);
+  for (let k = 0; rest > 0; k++, rest--) r[ord[k % 3][1]]++;
+  return r;
+}
+let lastMeter = 0;
+function updateMeters(){
+  const now = performance.now(); if (now - lastMeter < 120) return; lastMeter = now;
+  const total = weights[0] + weights[1] + weights[2];
+  const r = total ? round100(pct()) : [0,0,0];
+  r.forEach((v,i) => { $('m'+i).textContent = v + '%'; $('f'+i).style.width = v + '%'; });
+  const k = Math.min(1, total / NEED);
+  $('prog').style.width = (k * 100) + '%';
+  const b = $('reveal');
+  if (k >= 1 && b.disabled){ b.disabled = false; b.textContent = 'Revelar mi aroma'; }
+}
+
+/* ---------- result ---------- */
+let who = '', current = null;
+function analyse(){
+  const p = pct(), r = round100(p);
+  const ord = [0,1,2].sort((a,b) => p[b] - p[a]);
+  const balanced = Math.max(...p) - Math.min(...p) < 0.12;
+  const name = balanced ? ['Armonía','Nº1'] : NAMES[ord[0] + '-' + ord[1]];
+  const dom = balanced ? 1 : ord[0];
+  const mix = [0,1,2].map(c => Math.round(PH[0].rgb[c]*p[0] + PH[1].rgb[c]*p[1] + PH[2].rgb[c]*p[2]));
+  const desc = balanced
+    ? 'Tus tres notas están en equilibrio: abre brillante, se vuelve floral y termina cálida. Suena como una canción completa, de la intro al final.'
+    : `Tu fragancia suena a ${PH[ord[0]].genre}, con un toque de ${PH[ord[1]].genre}. Domina ${PH[ord[0]].key.toLowerCase()}: ${PH[ord[0]].notes.toLowerCase()}.`;
+  return { p, r, ord, name, dom, mix, desc, who, t: Date.now(), ev: events.slice() };
+}
+function fontsReady(){
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all([
+    document.fonts.load('700 100px "Source Serif 4"'), document.fonts.load('italic 700 100px "Source Serif 4"'),
+    document.fonts.load('300 30px "Lato"'), document.fonts.load('700 22px "Lato"'), document.fonts.load('400 22px "Lato"'),
+  ]).catch(() => {});
+}
+function spaced(g, text, x, y, sp, align){
+  const chars = [...text]; const w = chars.reduce((a,c) => a + g.measureText(c).width, 0) + sp * (chars.length - 1);
+  let cx = align === 'right' ? x - w : x;
+  g.textAlign = 'left';
+  for (const c of chars){ g.fillText(c, cx, y); cx += g.measureText(c).width + sp; }
+  return w;
+}
+async function makePoster(res){
+  await fontsReady();
+  const PW = 1080, PHh = 1350, c = document.createElement('canvas'); c.width = PW; c.height = PHh;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0B0B0F'; g.fillRect(0,0,PW,PHh);
+  // composition art, cover-cropped, pushed toward the lower part
+  const sr = W / H, dr = PW / PHh; let sw, sh, sx, sy;
+  if (sr > dr){ sh = H; sw = H * dr; sx = (W - sw) / 2; sy = 0; } else { sw = W; sh = W / dr; sx = 0; sy = (H - sh) / 2; }
+  g.globalAlpha = 1; g.drawImage(mem, sx, sy, sw, sh, 0, 120, PW, PHh);
+  let gr = g.createLinearGradient(0,0,0,PHh);
+  gr.addColorStop(0,'rgba(11,11,15,.96)'); gr.addColorStop(.42,'rgba(11,11,15,.35)'); gr.addColorStop(.7,'rgba(11,11,15,.15)'); gr.addColorStop(1,'rgba(11,11,15,.92)');
+  g.fillStyle = gr; g.fillRect(0,0,PW,PHh);
+  const ivory = '#F3ECE2', dom = PH[res.dom].hex;
+  // logo
+  g.fillStyle = ivory; g.font = '300 30px "Lato", sans-serif'; g.textBaseline = 'alphabetic';
+  const lw = spaced(g, 'SINESTESIA', 80, 110, 11);
+  g.fillRect(80, 136, lw, 1.5);
+  // kicker
+  g.font = '700 22px "Lato", sans-serif'; g.fillStyle = dom;
+  const kick = res.who ? ('LA FRAGANCIA DE ' + res.who.toUpperCase()) : 'TU FRAGANCIA PERSONAL';
+  spaced(g, kick.slice(0, 34), 80, 222, 6);
+  // name
+  let size = 128;
+  const fit = () => { g.font = `700 ${size}px "Source Serif 4", Georgia, serif`; const a = g.measureText(res.name[0]).width;
+    g.font = `italic 700 ${size}px "Source Serif 4", Georgia, serif`; const b = g.measureText(res.name[1] + '.').width; return Math.max(a,b); };
+  while (fit() > 900 && size > 60) size -= 4;
+  g.textAlign = 'left';
+  g.font = `700 ${size}px "Source Serif 4", Georgia, serif`; g.fillStyle = ivory; g.fillText(res.name[0], 76, 222 + size * 1.08);
+  g.font = `italic 700 ${size}px "Source Serif 4", Georgia, serif`; g.fillStyle = dom; g.fillText(res.name[1] + '.', 76, 222 + size * 2.08);
+  // sub
+  g.font = '400 26px "Lato", sans-serif'; g.fillStyle = ivory;
+  g.fillText('SINESTESIA Nº1 · Edición personal', 80, 222 + size * 2.08 + 62);
+  // formula
+  let y = PHh - 330;
+  res.r.forEach((v, i) => {
+    g.font = '700 19px "Lato", sans-serif'; g.fillStyle = PH[i].hex; spaced(g, PH[i].key.toUpperCase(), 80, y, 5);
+    g.fillStyle = 'rgba(243,236,226,.18)'; g.fillRect(280, y - 9, 560, 5);
+    g.fillStyle = PH[i].hex; g.fillRect(280, y - 9, 560 * v / 100, 5);
+    g.font = '700 30px "Source Serif 4", Georgia, serif'; g.fillStyle = ivory; g.textAlign = 'right'; g.fillText(v + '%', 1000, y + 2); g.textAlign = 'left';
+    g.font = '400 19px "Lato", sans-serif'; g.fillStyle = 'rgba(243,236,226,.62)'; g.fillText(PH[i].notes, 280, y + 30);
+    y += 78;
+  });
+  // tagline
+  g.font = 'italic 700 34px "Source Serif 4", Georgia, serif'; g.fillStyle = ivory; g.textAlign = 'right';
+  g.fillText('No se huele. Se siente.', PW - 80, PHh - 70);
+  const tw = g.measureText('No se huele. Se siente.').width;
+  g.fillStyle = '#D23C78'; g.fillRect(PW - 80 - tw - 96, PHh - 81, 72, 2.5);
+  g.textAlign = 'left';
+  return c;
+}
+let posterCanvas = null;
+async function reveal(){
+  current = analyse();
+  setMode('result');
+  const res = current;
+  $('resBox').style.setProperty('--dom', PH[res.dom].css);
+  $('rKick').textContent = res.who ? ('La fragancia de ' + res.who) : 'Tu fragancia personal';
+  const h = $('rName'); h.textContent = res.name[0] + ' ';
+  const em = document.createElement('em'); em.textContent = res.name[1] + '.'; h.appendChild(em);
+  $('rDesc').textContent = res.desc;
+  const f = $('rFormula'); f.textContent = '';
+  res.r.forEach((v, i) => {
+    const row = document.createElement('div'); row.className = 'fr'; row.style.setProperty('--c', PH[i].css);
+    const a = document.createElement('div'); a.className = 'a'; a.textContent = PH[i].key;
+    const b = document.createElement('div'); b.className = 'b'; const bi = document.createElement('i'); bi.style.width = v + '%'; b.appendChild(bi);
+    const p = document.createElement('div'); p.className = 'p'; p.textContent = v + '%';
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = PH[i].notes;
+    row.append(a, b, p, n); f.appendChild(row);
+  });
+  $('msg').textContent = ''; $('addSky').disabled = false; $('addSky').textContent = 'Agregar a la constelación';
+  posterCanvas = await makePoster(res);
+  $('poster').src = posterCanvas.toDataURL('image/jpeg', 0.9);
+  playBack();
+}
+function playBack(){
+  audio(); if (!AC || !current) return;
+  let ev = current.ev; if (!ev.length) return;
+  if (ev.length > 48){ const step = ev.length / 48; ev = Array.from({length:48}, (_, k) => ev[Math.floor(k * step)]); }
+  const span = ev[ev.length - 1].t - ev[0].t || 1, dur = Math.min(7, Math.max(3, ev.length * 0.16));
+  const t0 = AC.currentTime + 0.1;
+  ev.forEach(e => voice(e.z, SCALES[e.z][e.i], t0 + (e.t - ev[0].t) / span * dur));
+}
+$('reveal').addEventListener('click', reveal);
+$('play').addEventListener('click', playBack);
+$('again').addEventListener('click', () => beginCompose());
+
+/* downloads (optional) */
+let dl = null;
+if (!window.claude){
+  dl = { save: ({filename, data}) => new Promise(res => { const u = URL.createObjectURL(data); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); res(); }) };
+  $('save').hidden = false;
+} else if (window.claude.use){
+  window.claude.use('downloads').then(d => { dl = d; if (d) $('save').hidden = false; }).catch(() => {});
+}
+$('save').addEventListener('click', () => {
+  if (!dl || !posterCanvas) return;
+  const name = 'sinestesia-' + (current.name.join('-')).toLowerCase().normalize('NFD').replace(/[^a-z0-9-]/g,'') + '.png';
+  posterCanvas.toBlob(blob => {
+    dl.save({ filename: name, data: blob }).then(() => { $('msg').textContent = 'Póster guardado.'; })
+      .catch(err => {
+        const c = err && err.code;
+        if (c === 'declined') $('msg').textContent = 'No se guardó el póster.';
+        else if (c === 'rate_limited') $('msg').textContent = 'Espera un momento y vuelve a intentarlo.';
+        else { $('msg').textContent = 'Aquí no se puede guardar el póster. Tómale captura de pantalla.'; $('save').hidden = true; }
+      });
+  }, 'image/png');
+});
+
+/* ---------- constellation ---------- */
+function load(){ try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } }
+function store(list){ try { localStorage.setItem(KEY, JSON.stringify(list.slice(-300))); return true; } catch (_) { return false; } }
+let stars = load(), newest = -1;
+$('addSky').addEventListener('click', () => {
+  if (!current) return;
+  stars.push({ n: current.name.join(' '), w: (current.who || '').slice(0, 24), p: current.p.map(v => +v.toFixed(3)), d: current.dom, t: current.t });
+  newest = stars.length - 1;
+  const ok = store(stars);
+  $('addSky').disabled = true; $('addSky').textContent = 'Agregado';
+  $('msg').textContent = ok ? 'Tu aroma ya brilla en la constelación.' : 'Agregado. Este navegador no deja guardarlo después de cerrar la página.';
+});
+const sky = $('sky'), sctx = sky.getContext('2d');
+function sizeSky(){ sky.width = W; sky.height = H; }
+function tri(){
+  const top = 120 * DPR, bottom = H - 190 * DPR, side = 64 * DPR;
+  const hgt = Math.min(bottom - top, (W - side * 2) * 0.866);
+  const cx = W / 2, by = top + hgt + (bottom - top - hgt) / 2, half = hgt / 0.866 / 2;
+  return [[cx - half, by], [cx, by - hgt], [cx + half, by]]; // salida, corazón, fondo
+}
+const bgStars = Array.from({length:140}, () => [Math.random(), Math.random(), Math.random()]);
+function drawSky(t){
+  const g = sctx; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#0B0B0F'; g.fillRect(0,0,W,H);
+  bgStars.forEach(s => { g.globalAlpha = 0.15 + 0.25 * Math.abs(Math.sin(t * 0.0006 + s[2] * 9)); g.fillStyle = '#F3ECE2'; g.fillRect(s[0]*W, s[1]*H, DPR, DPR); });
+  g.globalAlpha = 1;
+  const T = tri();
+  g.strokeStyle = 'rgba(243,236,226,.12)'; g.lineWidth = DPR;
+  g.beginPath(); g.moveTo(...T[0]); g.lineTo(...T[1]); g.lineTo(...T[2]); g.closePath(); g.stroke();
+  // inner guides at 1/3 and 2/3
+  g.strokeStyle = 'rgba(243,236,226,.05)';
+  [1/3, 2/3].forEach(k => {
+    for (let a = 0; a < 3; a++){
+      const b = (a + 1) % 3, c = (a + 2) % 3;
+      const p1 = [T[a][0] + (T[b][0]-T[a][0])*k, T[a][1] + (T[b][1]-T[a][1])*k];
+      const p2 = [T[a][0] + (T[c][0]-T[a][0])*k, T[a][1] + (T[c][1]-T[a][1])*k];
+      g.beginPath(); g.moveTo(...p1); g.lineTo(...p2); g.stroke();
+    }
+  });
+  // corner labels
+  const lab = [['SALIDA','Bergamota', 'center', 0], ['CORAZÓN','Jazmín', 'center', 0], ['FONDO','Ámbar', 'center', 0]];
+  lab.forEach((L, i) => {
+    const [x, y] = T[i]; g.textAlign = L[2];
+    const ox = L[3] * 18 * DPR, oy = i === 1 ? -26 * DPR : 34 * DPR;
+    g.fillStyle = PH[i].hex; g.font = `700 ${11*DPR}px "Lato", sans-serif`; g.fillText(L[0], x + ox, y + oy);
+    g.fillStyle = 'rgba(243,236,226,.7)'; g.font = `italic 700 ${16*DPR}px "Source Serif 4", Georgia, serif`; g.fillText(L[1], x + ox, y + oy + 20*DPR);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5; g.drawImage(sprites[i], x - 40*DPR, y - 40*DPR, 80*DPR, 80*DPR);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  });
+  // stars
+  const showLabels = stars.length <= 40;
+  stars.forEach((s, k) => {
+    const x = T[0][0]*s.p[0] + T[1][0]*s.p[1] + T[2][0]*s.p[2];
+    const y = T[0][1]*s.p[0] + T[1][1]*s.p[1] + T[2][1]*s.p[2];
+    const tw = 0.75 + 0.25 * Math.sin(t * 0.002 + k * 1.7);
+    const pulse = k === newest ? 1 + 0.5 * Math.abs(Math.sin(t * 0.004)) : 1;
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++){ if (s.p[i] < 0.05) continue; const r = (16 + 30 * s.p[i]) * DPR * pulse; g.globalAlpha = 0.55 * tw * s.p[i] + 0.1; g.drawImage(sprites[i], x - r, y - r, r*2, r*2); }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#F3ECE2'; g.beginPath(); g.arc(x, y, 2.2 * DPR * pulse, 0, Math.PI * 2); g.fill();
+    if (showLabels){
+      g.textAlign = 'left'; g.font = `700 ${11*DPR}px "Lato", sans-serif`; g.fillStyle = 'rgba(243,236,226,.85)';
+      g.fillText((s.w || 'Anónimo').toUpperCase(), x + 10*DPR, y - 4*DPR);
+      g.font = `italic 400 ${12*DPR}px "Source Serif 4", Georgia, serif`; g.fillStyle = 'rgba(243,236,226,.6)';
+      g.fillText(s.n, x + 10*DPR, y + 11*DPR);
+    }
+  });
+}
+function refreshSkyUi(){
+  $('cnt').textContent = stars.length === 1 ? '1 aroma · mapa de salida, corazón y fondo' : stars.length + ' aromas · mapa de salida, corazón y fondo';
+  $('empty').hidden = stars.length > 0;
+}
+function resetClear(){
+  const w = $('clearWrap'); w.textContent = '';
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'clear'; b.type = 'button'; b.textContent = 'Borrar todo';
+  b.addEventListener('click', askClear); w.appendChild(b);
+}
+function askClear(){
+  const w = $('clearWrap'); w.textContent = '';
+  const box = document.createElement('span'); box.className = 'confirm';
+  const q = document.createElement('span'); q.textContent = '¿Borrar los ' + stars.length + ' aromas?';
+  const y = document.createElement('button'); y.className = 'btn'; y.type = 'button'; y.textContent = 'Sí, borrar';
+  const n = document.createElement('button'); n.className = 'btn ghost'; n.type = 'button'; n.textContent = 'Cancelar';
+  y.addEventListener('click', () => { stars = []; newest = -1; store(stars); refreshSkyUi(); resetClear(); });
+  n.addEventListener('click', resetClear);
+  box.append(q, y, n); w.appendChild(box);
+}
+$('clear').addEventListener('click', askClear);
+
+/* ---------- modes ---------- */
+function setMode(m){
+  mode = m;
+  $('intro').hidden = m !== 'intro';
+  $('result').hidden = m !== 'result';
+  $('constView').hidden = m !== 'sky';
+  $('bands').hidden = m !== 'compose';
+  $('bar').hidden = m !== 'compose';
+  $('hint').hidden = m !== 'compose';
+  stage.hidden = m === 'sky'; sky.hidden = m !== 'sky';
+  $('navCompose').setAttribute('aria-current', String(m !== 'sky'));
+  $('navSky').setAttribute('aria-current', String(m === 'sky'));
+  if (m === 'sky'){ refreshSkyUi(); if (location.hash !== '#constelacion') history.replaceState(null, '', '#constelacion'); }
+  else if (location.hash === '#constelacion') history.replaceState(null, '', location.pathname + location.search);
+}
+function beginCompose(){
+  audio();
+  weights[0] = weights[1] = weights[2] = 0; events = []; tStart = performance.now(); parts.length = 0;
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#0B0B0F'; ctx.fillRect(0,0,W,H);
+  mctx.globalCompositeOperation = 'source-over'; mctx.globalAlpha = 1; mctx.fillStyle = '#0B0B0F'; mctx.fillRect(0,0,W,H);
+  $('reveal').disabled = true; $('reveal').textContent = 'Sigue componiendo';
+  lastMeter = 0; updateMeters(); $('hint').style.opacity = .85;
+  setMode('compose');
+}
+$('startForm').addEventListener('submit', e => { e.preventDefault(); who = $('who').value.trim().slice(0, 24); beginCompose(); });
+$('navCompose').addEventListener('click', () => { if (mode === 'sky') setMode(current ? 'result' : 'intro'); });
+$('navSky').addEventListener('click', () => setMode('sky'));
+$('skyCompose').addEventListener('click', () => setMode('intro'));
+addEventListener('hashchange', () => { if (location.hash === '#constelacion' && mode !== 'sky') setMode('sky'); });
+addEventListener('storage', e => { if (e.key === KEY){ stars = load(); refreshSkyUi(); } });
+addEventListener('resize', resize);
+
+resize();
+setMode(location.hash === '#constelacion' ? 'sky' : 'intro');
+requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
+})();
+</script>
+
+</body>
+</html>
